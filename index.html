@@ -119,6 +119,7 @@
     border-radius:999px; padding:16px 46px; font-size:1.02rem; color:#04101f;
     background:linear-gradient(120deg,var(--teal),var(--gold)); box-shadow:0 10px 30px #63d6e63a; transition:.2s}
   .btn:hover{transform:translateY(-2px); box-shadow:0 14px 38px #63d6e655}
+  .btn:disabled{opacity:0.7; cursor:not-allowed; transform:none; box-shadow:none}
   .err-note{color:var(--rose); font-size:.86rem; margin-top:14px; min-height:20px}
 
   footer{margin-top:60px; text-align:center; color:#6f83a4; font-size:.78rem; letter-spacing:.06em}
@@ -190,7 +191,7 @@
   <section id="p2">
     <div class="part-label reveal"><span class="idx">第二部分</span><span class="rule"></span></div>
     <h2 class="part-title reveal">臨床信心與心理狀態</h2>
-    <div class="scale-hint reveal"><b>作答方式</b>：① 非常不同意　② 不同意　③ 普通　④ 同意　⑤ 非常同意</div>
+    <div class="scale-hint reveal"><b>作答方式</b>：① 非常不同意 ② 不同意 ③ 普通 ④ 同意 ⑤ 非常同意</div>
     <div id="p2-mount"></div>
   </section>
 
@@ -199,7 +200,7 @@
     <div class="part-label reveal"><span class="idx">第三部分</span><span class="rule"></span></div>
     <h2 class="part-title reveal">對 A+ 臨床 AI 工具的期待或想法</h2>
     <p class="part-desc reveal">請依你目前的想法／期待作答。</p>
-    <div class="scale-hint reveal"><b>作答方式</b>：① 非常不同意　② 不同意　③ 普通　④ 同意　⑤ 非常同意</div>
+    <div class="scale-hint reveal"><b>作答方式</b>：① 非常不同意 ② 不同意 ③ 普通 ④ 同意 ⑤ 非常同意</div>
     <div id="p3-mount"></div>
   </section>
 
@@ -210,7 +211,7 @@
 
   <footer>
     <div class="hb"></div>
-    奇美醫學中心　一般內科 · 教學部　｜　A+ 臨床 AI 輔助工具　課前評量
+    奇美醫學中心 一般內科 · 教學部 ｜ A+ 臨床 AI 輔助工具 課前評量
   </footer>
 </div>
 
@@ -229,10 +230,9 @@
 
 <script>
 /* ============================================================
-   選填：若要自動回收資料，貼上你的 Google Apps Script 網頁應用程式
-   （或 Formspree）網址；留空則送出後可下載個人 CSV。
+   連接您的 Google Apps Script 網址
    ============================================================ */
-const ENDPOINT = "";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbz8PNJkayWtyYoE93h8S9JtpQZwoX3pApuipr1HzlCTAs56TVpUZ95mtSrHm18QtbDQkw/exec";
 
 /* ---- line icons (single-stroke) ---- */
 const IC = {
@@ -334,7 +334,7 @@ function renderGroups(groups, mountId){
     g.items.forEach(it=>{
       REQUIRED.push(it[0]);
       inner += '<div class="q" data-qwrap="'+it[0]+'"><p class="qt"><span class="num">'+it[0]+'</span>'+it[1]+'</p>'
-            + likertRow(it[0], ['非常不同意','非常同意']) + '</div>';
+             + likertRow(it[0], ['非常不同意','非常同意']) + '</div>';
     });
     html += '<div class="card reveal"><div class="g-head"><span class="g-ico">'+icon(g.icon)+'</span>'
          + '<div><div class="g-code">'+g.code+'</div><div class="g-title">'+g.title+'</div></div></div>'
@@ -369,7 +369,9 @@ function updateProgress(){
 document.getElementById('submitBtn').addEventListener('click', ()=>{
   const missing = REQUIRED.filter(id=>answers[id]==null);
   const note = document.getElementById('errNote');
+  const btn = document.getElementById('submitBtn');
   document.querySelectorAll('.q').forEach(q=>q.classList.remove('miss'));
+  
   if(missing.length){
     missing.forEach(id=>{ const w=document.querySelector('[data-qwrap="'+id+'"]'); if(w) w.classList.add('miss'); });
     note.textContent = '還有 '+missing.length+' 題尚未作答，已為你標示。';
@@ -377,14 +379,49 @@ document.getElementById('submitBtn').addEventListener('click', ()=>{
     if(first) first.scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
+  
   note.textContent='';
+  btn.textContent = '送出中...';
+  btn.disabled = true;
+
   const payload = Object.assign({ _timestamp:new Date().toISOString() }, answers);
-  if(ENDPOINT){
-    fetch(ENDPOINT,{method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
-      .catch(()=>{});
+  
+  // 將英文的基本欄位 key 對應到中文，以符合 Google 試算表的標題
+  const mappedPayload = {};
+  for(let key in payload) {
+    let newKey = key;
+    if(key === 'gender') newKey = '性別';
+    if(key === 'age') newKey = '年齡';
+    if(key === 'ai_prior') newKey = '曾在臨床上使用過AI';
+    if(key === 'ready') newKey = '準備好的程度';
+    mappedPayload[newKey] = payload[key];
   }
-  window.__payload = payload;
-  document.getElementById('thanks').classList.add('show');
+
+  if(ENDPOINT){
+    fetch(ENDPOINT,{
+      method:'POST', 
+      mode:'no-cors', 
+      headers:{'Content-Type':'application/json'}, 
+      body:JSON.stringify(mappedPayload)
+    })
+    .then(() => {
+      window.__payload = payload;
+      document.getElementById('thanks').classList.add('show');
+      btn.textContent = '送出問卷';
+      btn.disabled = false;
+    })
+    .catch((err) => {
+      console.error(err);
+      note.textContent = '送出失敗，請檢查網路連線或稍後再試。';
+      btn.textContent = '送出問卷';
+      btn.disabled = false;
+    });
+  } else {
+    window.__payload = payload;
+    document.getElementById('thanks').classList.add('show');
+    btn.textContent = '送出問卷';
+    btn.disabled = false;
+  }
 });
 
 /* ---- CSV download of own response ---- */
