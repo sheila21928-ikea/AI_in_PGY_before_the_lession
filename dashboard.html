@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
-  <base target="_top">
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A+ 臨床 AI 輔助工具 · 前測儀表板</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    /* 大地色系與極簡風格變數 */
     :root {
       --bg-color: #F7F5F0;
       --card-bg: #FFFFFF;
@@ -110,15 +110,31 @@
     .loading {
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border-color);
+      border-top-color: var(--accent-brown);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <!-- Minimalist Line-art Icon -->
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
         <line x1="3" y1="9" x2="21" y2="9"></line>
@@ -127,11 +143,14 @@
       <h1>A+ 臨床 AI 輔助工具 · 前測儀表板</h1>
     </div>
 
-    <div id="loading" class="loading">正在載入試算表資料...</div>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div>正在載入問卷資料...</div>
+    </div>
 
     <div id="dashboard" class="grid" style="display: none;">
       
-      <!-- 卡片：總填答人數 -->
+      <!-- 總填答人數 -->
       <div class="card">
         <div class="card-header">
           <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -140,7 +159,7 @@
         <div class="stat-value" id="totalCount">0</div>
       </div>
 
-      <!-- 卡片：AI 使用經驗 -->
+      <!-- AI 使用經驗 -->
       <div class="card">
         <div class="card-header">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -151,7 +170,7 @@
         </div>
       </div>
 
-      <!-- 卡片：準備好的程度 -->
+      <!-- 準備好的程度 -->
       <div class="card" style="grid-column: 1 / -1;">
         <div class="card-header">
           <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
@@ -166,16 +185,28 @@
   </div>
 
   <script>
+    // 您的 Google Apps Script 網頁應用程式 URL
+    const API_URL = "https://script.google.com/macros/s/AKfycbz8PNJkayWtyYoE93h8S9JtpQZwoX3pApuipr1HzlCTAs56TVpUZ95mtSrHm18QtbDQkw/exec";
+    
     const palette = ['#A6927D', '#D5CBBF', '#EAE6DF', '#8B8276', '#5C5449'];
 
-    google.script.run.withSuccessHandler(renderDashboard).getSheetData();
+    // 使用 fetch 獲取資料
+    fetch(API_URL)
+      .then(response => {
+        if (!response.ok) throw new Error('Network response was not ok');
+        return response.json();
+      })
+      .then(data => renderDashboard(data))
+      .catch(error => {
+        console.error('Error fetching data:', error);
+        document.getElementById('loading').innerHTML = '資料載入失敗，請檢查網路連線或稍後再試。';
+      });
 
-    function renderDashboard(jsonString) {
-      const data = JSON.parse(jsonString);
+    function renderDashboard(data) {
       document.getElementById('loading').style.display = 'none';
       document.getElementById('dashboard').style.display = 'grid';
 
-      if (data.length <= 1) {
+      if (!data || data.length <= 1) {
         document.getElementById('totalCount').innerText = "0";
         return; 
       }
@@ -186,7 +217,7 @@
       document.getElementById('totalCount').innerText = rows.length;
 
       let aiIndex = headers.findIndex(h => h.includes('曾在臨床上使用過AI'));
-      let readyIndex = headers.findIndex(h => h.includes('對即將開始的PGY臨床工作準備好的程度'));
+      let readyIndex = headers.findIndex(h => h.includes('準備好的程度'));
 
       let aiCounts = { '是': 0, '否': 0 };
       let readyCounts = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 };
@@ -202,6 +233,7 @@
         }
       });
 
+      // AI 經驗圓餅圖
       new Chart(document.getElementById('aiChart'), {
         type: 'doughnut',
         data: {
@@ -220,6 +252,7 @@
         }
       });
 
+      // 準備程度長條圖
       new Chart(document.getElementById('readyChart'), {
         type: 'bar',
         data: {
