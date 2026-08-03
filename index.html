@@ -380,7 +380,7 @@ document.getElementById('submitBtn').addEventListener('click', ()=>{
   note.textContent='';
   const payload = Object.assign({ _timestamp:new Date().toISOString() }, answers);
   if(ENDPOINT){
-    fetch(ENDPOINT,{method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+    fetch(ENDPOINT,{method:'POST', mode:'no-cors', headers:{'Content-Type':text/plain'}, body:JSON.stringify(payload)})
       .catch(()=>{});
   }
   window.__payload = payload;
