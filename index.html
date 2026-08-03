@@ -232,7 +232,7 @@
    選填：若要自動回收資料，貼上你的 Google Apps Script 網頁應用程式
    （或 Formspree）網址；留空則送出後可下載個人 CSV。
    ============================================================ */
-const ENDPOINT = "https://script.google.com/macros/s/AKfycbyC3KEyhkLXB9sjRTDHUGXxsrARsI5yQLLbVH2GQta0PHQxtajznpw0jpdW8O_3-_iuEw/exec";
+const ENDPOINT = "";
 
 /* ---- line icons (single-stroke) ---- */
 const IC = {
@@ -380,7 +380,7 @@ document.getElementById('submitBtn').addEventListener('click', ()=>{
   note.textContent='';
   const payload = Object.assign({ _timestamp:new Date().toISOString() }, answers);
   if(ENDPOINT){
-    fetch(ENDPOINT,{method:'POST', mode:'no-cors', headers:{'Content-Type':text/plain'}, body:JSON.stringify(payload)})
+    fetch(ENDPOINT,{method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
       .catch(()=>{});
   }
   window.__payload = payload;
